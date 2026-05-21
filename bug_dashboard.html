@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bug Status & Assignment Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .priority-Critical { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .priority-High { background-color: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
+        .priority-Medium { background-color: #fef9c3; color: #854d0e; border: 1px solid #fef08a; }
+        .priority-Low { background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800">
+
+    <div class="flex flex-col min-h-screen">
+        <!-- Top Navbar -->
+        <header class="bg-indigo-900 text-white shadow-md px-6 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight">Bug Tracking Analytics Dashboard</h1>
+                <p class="text-sm text-indigo-200">Project: CR - Policy Changes</p>
+            </div>
+            <div class="text-right">
+                <span class="bg-indigo-700 text-xs px-3 py-1.5 rounded-full font-medium">Data Refresh: May 2026</span>
+            </div>
+        </header>
+
+        <!-- Main Content Container -->
+        <main class="flex-1 p-6 space-y-6 max-w-7xl mx-auto w-full">
+
+            <!-- KPI Row -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-gray-100 flex flex-col justify-between">
+                    <span class="text-gray-500 font-medium text-sm uppercase tracking-wider">Total Active Bugs</span>
+                    <div class="flex items-baseline mt-2">
+                        <span class="text-3xl font-bold text-gray-900" id="kpi-total">22</span>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-gray-100 flex flex-col justify-between">
+                    <span class="text-gray-500 font-medium text-sm uppercase tracking-wider">Critical / High</span>
+                    <div class="flex items-baseline mt-2">
+                        <span class="text-3xl font-bold text-red-600" id="kpi-critical-high">13</span>
+                        <span class="text-sm text-gray-500 ml-2">(59.1%)</span>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-gray-100 flex flex-col justify-between">
+                    <span class="text-gray-500 font-medium text-sm uppercase tracking-wider">Unresolved Backlog ("New")</span>
+                    <div class="flex items-baseline mt-2">
+                        <span class="text-3xl font-bold text-amber-600" id="kpi-new">20</span>
+                        <span class="text-sm text-gray-500 ml-2">(90.9%)</span>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-gray-100 flex flex-col justify-between">
+                    <span class="text-gray-500 font-medium text-sm uppercase tracking-wider">Top Assignee</span>
+                    <div class="flex items-baseline mt-2">
+                        <span class="text-xl font-bold text-indigo-900" id="kpi-assignee">Saili Bakalkar</span>
+                        <span class="text-sm text-gray-500 ml-2">(9 Bugs)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Filters -->
+            <div class="bg-white p-4 rounded-xl shadow-xs border border-gray-100 flex flex-wrap gap-4 items-center justify-between">
+                <div class="flex flex-wrap gap-3 items-center">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Search Subject</label>
+                        <input type="text" id="search-input" placeholder="Type to filter..." class="px-3 py-1.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500 w-64">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Priority</label>
+                        <select id="filter-priority" class="px-3 py-1.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500">
+                            <option value="All">All Priorities</option>
+                            <option value="Critical">Critical</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Assignee</label>
+                        <select id="filter-assignee" class="px-3 py-1.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500">
+                            <option value="All">All Assignees</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="reset-btn" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold px-4 py-2 rounded-lg mt-4 sm:mt-0 transition">Reset Filters</button>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Priority Breakdown Card -->
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-gray-100">
+                    <h3 class="font-bold text-gray-700 text-base mb-4">Priority Breakdown</h3>
+                    <div class="relative h-64">
+                        <canvas id="priorityChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Assignee Chart Card -->
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-gray-100">
+                    <h3 class="font-bold text-gray-700 text-base mb-4">Bugs per Assignee</h3>
+                    <div class="relative h-64">
+                        <canvas id="assigneeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Detection Phase Chart Card -->
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-gray-100">
+                    <h3 class="font-bold text-gray-700 text-base mb-4">Detection Phase</h3>
+                    <div class="relative h-64">
+                        <canvas id="phaseChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Issues List Table Card -->
+            <div class="bg-white rounded-xl shadow-xs border border-gray-100 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                    <h3 class="font-bold text-gray-800 text-lg">Detailed Bug Records</h3>
+                    <span class="text-xs text-gray-500 font-medium" id="record-count">Showing 22 records</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-600 uppercase text-xs font-bold tracking-wider border-b border-gray-200">
+                                <th class="px-6 py-3 w-20">ID</th>
+                                <th class="px-6 py-3 w-24">Priority</th>
+                                <th class="px-6 py-3">Subject / Summary</th>
+                                <th class="px-6 py-3 w-36">Assignee</th>
+                                <th class="px-6 py-3 w-28">Status</th>
+                                <th class="px-6 py-3 w-40">Detection Phase</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-gray-100 text-sm">
+                            <!-- Dynamic rows go here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="bg-gray-100 border-t border-gray-200 text-center py-4 text-xs text-gray-500 mt-10">
+            Bug Status Dashboard Blueprint &bull; Built dynamically from CSV report analysis
+        </footer>
+    </div>
+
+    <!-- Embedded Data & Interactions -->
+    <script>
+        // Data generated from Python file processing
+        const bugData = [
+  {
+    "#": 59326,
+    "Status": "New",
+    "Priority": "High",
+    "Subject": "SIT: User Management: When Ad Maker register an entity then the Default Entity Admin is getting created but not able to reset the Password",
+    "Assignee": "Gaurav Jaisawal",
+    "Detection Phase": "Functional Testing",
+    "Severity": "High"
+  },
+  {
+    "#": 59325,
+    "Status": "New",
+    "Priority": "High",
+    "Subject": "SIT: Feature: While Entity Creation if entered PAN is Duplicate then validation should be apply on the field level only not on the submit button",
+    "Assignee": "Deepak Mishra",
+    "Detection Phase": "Functional Testing",
+    "Severity": "High"
+  },
+  {
+    "#": 59324,
+    "Status": "New",
+    "Priority": "Medium",
+    "Subject": "SIT: Form ECB: Proposed Hedging Details data gets added without selecting MAMP checkbox",
+    "Assignee": "Saili Bakalkar",
+    "Detection Phase": "Not Specified",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59323,
+    "Status": "New",
+    "Priority": "High",
+    "Subject": "SIT: Feature: There should be Excel/PDF option available to export the Trasanctions, while Form ECB/Revised ECB/Revision History/Refinance ECB",
+    "Assignee": "Saili Bakalkar",
+    "Detection Phase": "Functional Testing",
+    "Severity": "High"
+  },
+  {
+    "#": 59321,
+    "Status": "New",
+    "Priority": "Medium",
+    "Subject": "SIT: Form ECB: Extra blank row gets added in Security Details table on clicking ?Cancel? in delete confirmation popup",
+    "Assignee": "Saili Bakalkar",
+    "Detection Phase": "Not Specified",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59320,
+    "Status": "New",
+    "Priority": "High",
+    "Subject": "SIT: Feature: Entity Admin should be able to create Entity Admin with the username as \\\"Email ID\\\"",
+    "Assignee": "Sahil Gorivale",
+    "Detection Phase": "Functional Testing",
+    "Severity": "High"
+  },
+  {
+    "#": 59319,
+    "Status": "New",
+    "Priority": "Medium",
+    "Subject": "SIT: Form ECB: Remarks field in End Use section accepts blank spaces and updates data successfully",
+    "Assignee": "Saili Bakalkar",
+    "Detection Phase": "Not Specified",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59318,
+    "Status": "New",
+    "Priority": "Medium",
+    "Subject": "SIT: Form ECB: End Use: ?Others? field in End Use Category and End Use Sector accepts unlimited and special characters; invalid data gets added to table",
+    "Assignee": "Saili Bakalkar",
+    "Detection Phase": "Not Specified",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59317,
+    "Status": "New",
+    "Priority": "Medium",
+    "Subject": "SIT: Form ECB: ?Others? text field accepts special characters and saves successfully without validation in ECB Form",
+    "Assignee": "Saili Bakalkar",
+    "Detection Phase": "Not Specified",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59316,
+    "Status": "New",
+    "Priority": "Medium",
+    "Subject": "SIT: Form ECB: Character validation limit is missing for ?Others? text field in ECB Form dropdown selections",
+    "Assignee": "Saili Bakalkar",
+    "Detection Phase": "Not Specified",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59315,
+    "Status": "New",
+    "Priority": "Medium",
+    "Subject": "SIT: Form ECB: Financial Sector Regulator and Investigation/Adjudication fields displayed",
+    "Assignee": "Saili Bakalkar",
+    "Detection Phase": "Not Specified",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59307,
+    "Status": "New",
+    "Priority": "Medium",
+    "Subject": "SIT: User Management: When open user in view mode and click on USer creation then Screen is not getting refreshed and only type of user drop down gets enabled",
+    "Assignee": "Rahul Sonune",
+    "Detection Phase": "Functional Testing",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59306,
+    "Status": "New",
+    "Priority": "Medium",
+    "Subject": "SIT: Form ECB: Preview ECB: Issues Observed in Print Preview PDF",
+    "Assignee": "Omkar Puranik",
+    "Detection Phase": "Functional Testing",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59302,
+    "Status": "New",
+    "Priority": "High",
+    "Subject": "SIT: Lendor Creation at Entity Level: Field Validations are not working as field level",
+    "Assignee": "Rahul Sonune",
+    "Detection Phase": "System Test case Execution",
+    "Severity": "High"
+  },
+  {
+    "#": 59301,
+    "Status": "New",
+    "Priority": "Critical",
+    "Subject": "SIT: CA CS User Removal: Post entity checker Approval Form went to CA CS and Ad maker Both Users and both users are able to approve the same",
+    "Assignee": "Gaurav Jaisawal",
+    "Detection Phase": "System Test case Execution",
+    "Severity": "High"
+  },
+  {
+    "#": 59294,
+    "Status": "Re-Open",
+    "Priority": "High",
+    "Subject": "SIT:Form ECB: ECB Preview Screen showing some fields data as missing/Blank",
+    "Assignee": "Omkar Puranik",
+    "Detection Phase": "System Test case Execution",
+    "Severity": "High"
+  },
+  {
+    "#": 59285,
+    "Status": "New",
+    "Priority": "High",
+    "Subject": "SIT: Entity ID: Entity ID is not getting updated in ecb_guarantor_executive_agency  for any of the records",
+    "Assignee": "Deepak Mishra",
+    "Detection Phase": "System Test case Execution",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59284,
+    "Status": "New",
+    "Priority": "High",
+    "Subject": "SIT: Refinance ECB: After Refinance of the ECB posrt final Approval the entry is not going in ECB_Refinance Table",
+    "Assignee": "Deepak Mishra",
+    "Detection Phase": "System Test case Execution",
+    "Severity": "Medium"
+  },
+  {
+    "#": 59281,
+    "Status": "New",
+    "Priority": "High",
+    "Subject": "SIT:Form ECB: When Maker and checker both roles are assigned to the User then AD Maker is able to approve his own ECB/TC through Dashbord ",
+    "Assignee": "Saili Bakalkar",
+    "Detection Phase": "System Test case Execution",
+    "Severity": "High"
+  },
+  {
+    "#": 59270,
+    "Status": "New",
+    "Priority": "High",
+    "Subject": "SIT :Borrower Registration: File name field is missing while document upload",
+    "Assignee": "Rahul Sonune",
+    "Detection Phase": "System Test case Execution",
+    "Severity": "High"
+  },
+  {
+    "#": 59267,
+    "Status": "New",
+    "Priority": "High",
+    "Subject": "SIT: FED Admin - Ldap Server is down hence not able to create FED Admin ",
+    "Assignee": "Deepak Mishra",
+    "Detection Phase": "System Test case Execution",
+    "Severity": "Low"
+  },
+  {
+    "#": 59266,
+    "Status": "Re-Open",
+    "Priority": "High",
+    "Subject": "SIT: Ad Admin - When user created then showing pop up as \\\"Max No of users are already created\\\". Due to this not able to create Ad admin by ad admin",
+    "Assignee": "Deepak Mishra",
+    "Detection Phase": "System Test case Execution",
+    "Severity": "High"
+  }
+];
+
+        let filteredData = [...bugData];
+        let priorityChartObj, assigneeChartObj, phaseChartObj;
+
+        // Initialize unique dropdown values
+        function initDropdowns() {
+            const assignees = [...new Set(bugData.map(item => item.Assignee))].sort();
+            const assigneeSelect = document.getElementById('filter-assignee');
+            assignees.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                assigneeSelect.appendChild(opt);
+            });
+        }
+
+        // Render Table Rows
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            
+            document.getElementById('record-count').textContent = `Showing ${filteredData.length} of ${bugData.length} records`;
+
+            if (filteredData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-10 text-center text-gray-400 font-medium">No records match the active criteria.</td></tr>`;
+                return;
+            }
+
+            filteredData.forEach(bug => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50/70 transition-colors';
+                
+                // Priority Badge Class
+                const pClass = `priority-${bug.Priority}`;
+                const statusClass = bug.Status === 'Re-Open' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-blue-50 text-blue-700 border border-blue-100';
+
+                tr.innerHTML = `
+                    <td class="px-6 py-3.5 font-semibold text-gray-600">${bug["#"]}</td>
+                    <td class="px-6 py-3.5">
+                        <span class="px-2.5 py-0.5 rounded text-xs font-bold inline-block ${pClass}">
+                            ${bug.Priority}
+                        </span>
+                    </td>
+                    <td class="px-6 py-3.5 font-medium text-gray-900 pr-4">${bug.Subject}</td>
+                    <td class="px-6 py-3.5 text-gray-700 font-medium">${bug.Assignee}</td>
+                    <td class="px-6 py-3.5">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-medium ${statusClass}">
+                            ${bug.Status}
+                        </span>
+                    </td>
+                    <td class="px-6 py-3.5 text-gray-500 text-xs">${bug["Detection Phase"]}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Aggregate Chart Data
+        function getAggregatedData(key) {
+            const counts = {};
+            filteredData.forEach(item => {
+                const val = item[key];
+                counts[val] = (counts[val] || 0) + 1;
+            });
+            return counts;
+        }
+
+        // Initialize or Update Charts
+        function updateCharts() {
+            // 1. Priority Chart
+            const priorityCounts = getAggregatedData('Priority');
+            const priorityLabels = ['Critical', 'High', 'Medium', 'Low'].filter(l => priorityCounts[l] !== undefined || bugData.some(b => b.Priority === l));
+            const priorityValues = priorityLabels.map(l => priorityCounts[l] || 0);
+            
+            if (priorityChartObj) priorityChartObj.destroy();
+            priorityChartObj = new Chart(document.getElementById('priorityChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: priorityLabels,
+                    datasets: [{
+                        data: priorityValues,
+                        backgroundColor: ['#dc2626', '#ea580c', '#eab308', '#16a34a'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+
+            // 2. Assignee Chart
+            const assigneeCounts = getAggregatedData('Assignee');
+            const sortedAssignees = Object.keys(assigneeCounts).sort((a,b) => assigneeCounts[b] - assigneeCounts[a]);
+            const assigneeValues = sortedAssignees.map(a => assigneeCounts[a]);
+
+            if (assigneeChartObj) assigneeChartObj.destroy();
+            assigneeChartObj = new Chart(document.getElementById('assigneeChart'), {
+                type: 'bar',
+                data: {
+                    labels: sortedAssignees,
+                    datasets: [{
+                        label: 'Bug Count',
+                        data: assigneeValues,
+                        backgroundColor: '#4f46e5',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // 3. Phase Chart
+            const phaseCounts = getAggregatedData('Detection Phase');
+            const phaseLabels = Object.keys(phaseCounts);
+            const phaseValues = phaseLabels.map(p => phaseCounts[p]);
+
+            if (phaseChartObj) phaseChartObj.destroy();
+            phaseChartObj = new Chart(document.getElementById('phaseChart'), {
+                type: 'pie',
+                data: {
+                    labels: phaseLabels,
+                    datasets: [{
+                        data: phaseValues,
+                        backgroundColor: ['#06b6d4', '#3b82f6', '#94a3b8'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        // Filtering logic
+        function applyFilters() {
+            const searchVal = document.getElementById('search-input').value.toLowerCase();
+            const priorityVal = document.getElementById('filter-priority').value;
+            const assigneeVal = document.getElementById('filter-assignee').value;
+
+            filteredData = bugData.filter(item => {
+                const matchesSearch = item.Subject.toLowerCase().includes(searchVal) || item["#"].toString().includes(searchVal);
+                const matchesPriority = priorityVal === 'All' || item.Priority === priorityVal;
+                const matchesAssignee = assigneeVal === 'All' || item.Assignee === assigneeVal;
+                return matchesSearch && matchesPriority && matchesAssignee;
+            });
+
+            renderTable();
+            updateCharts();
+        }
+
+        // Add Listeners
+        document.getElementById('search-input').addEventListener('input', applyFilters);
+        document.getElementById('filter-priority').addEventListener('change', applyFilters);
+        document.getElementById('filter-assignee').addEventListener('change', applyFilters);
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-priority').value = 'All';
+            document.getElementById('filter-assignee').value = 'All';
+            filteredData = [...bugData];
+            renderTable();
+            updateCharts();
+        });
+
+        // Initialize setup
+        initDropdowns();
+        renderTable();
+        updateCharts();
+    </script>
+</body>
+</html>
